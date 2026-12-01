@@ -17,6 +17,36 @@ move) against the house ladder through the competition env.
   the centre, and the back rank.
 - A position with a single legal move is played at once.
 
+## Design
+
+The search runs depth-first negamax with alpha-beta pruning, deepening
+one ply at a time (iterative deepening) until the fixed budget of
+30,000 nodes per move is spent. The budget is counted in nodes, not in
+wall-clock time, so the same position always produces the same move on
+any machine. A transposition table keyed by board position and side to
+move caches the best move, depth, and score found for each position, so
+positions reached through different move orders are searched once and
+the cached move is tried first on the next visit.
+
+At the search horizon the engine does not stop mid-exchange: a
+capture-only quiescence search follows every capture chain to a quiet
+position before the static evaluation is applied, so a move is never
+judged while a piece is still hanging. The evaluation itself is
+material plus position: a man is worth 100 and a king 170, with
+piece-square terms that reward men for advancing, reward control of the
+centre, and keep a guard on the back rank against a crowning run.
+
+Move generation follows English draughts: captures are compulsory and
+a multi-jump is one move, crowning ends the move, and kings move in
+both directions. The whole search fits in a single depth-first pass
+with no heap allocation per node beyond the move list, which keeps the
+30,000-node budget fast enough to finish every move well inside the
+env's per-move time limit.
+
+Local smoke test against the kit env: 460 legal moves played through
+the full game loop, every HTTP call returned 200, and the program
+exited cleanly with no crash.
+
 ## Run it
 
 ```sh
